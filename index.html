@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>CodexisPhotoAI (CPAI)</title>
+<link rel="icon" type="image/png" href="logo/logo.png">
+<style>
+:root{--bg:#09090b;--card:#18181b;--bd:#27272a;--txt:#fafafa;--mut:#a1a1aa;--ease:cubic-bezier(0.22,1,0.36,1)}
+*{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,sans-serif;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--txt);display:flex;min-height:100vh;overflow-x:hidden}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+
+/* Sidebar */
+.sb{width:240px;background:rgba(24,24,27,.86);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-right:1px solid var(--bd);display:flex;flex-direction:column;justify-content:space-between;padding:18px 14px;position:fixed;top:0;bottom:0;left:0;z-index:50;transition:transform .38s var(--ease)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;padding:4px 6px 18px}
+.logo-img{width:34px;height:34px;flex-shrink:0;border-radius:8px;object-fit:cover;border:1px solid var(--bd);box-shadow:0 0 14px rgba(255,255,255,.12);transition:transform .3s var(--ease),box-shadow .3s var(--ease)}
+.logo:hover .logo-img{transform:scale(1.06);box-shadow:0 0 20px rgba(255,255,255,.25)}
+.cpai-tag{font-size:10px;background:#27272a;color:#a1a1aa;padding:2px 6px;border-radius:6px;font-weight:600}
+.nav button{width:100%;display:flex;align-items:center;gap:10px;background:none;border:none;color:var(--mut);padding:11px 12px;border-radius:12px;font-size:14px;font-weight:500;cursor:pointer;margin-bottom:4px;text-align:left;transition:all .25s var(--ease)}
+.nav button:hover{background:rgba(39,39,42,.7);color:var(--txt);transform:translateX(4px)}
+.nav button.act{background:#27272a;color:var(--txt);box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.nav button:active{transform:scale(.97)}
+.sb-bot{border-top:1px solid var(--bd);padding-top:14px}
+.status{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut);margin-bottom:12px;padding:0 6px}
+.dot-g{width:8px;height:8px;border-radius:50%;background:#22c55e;animation:blinkG 2.4s infinite}
+@keyframes blinkG{0%,100%{box-shadow:0 0 6px #22c55e;opacity:1}50%{box-shadow:0 0 14px #22c55e;opacity:.65}}
+.btn-w{width:100%;background:#fff;color:#09090b;border:none;border-radius:999px;padding:10px 16px;font-weight:600;font-size:14px;cursor:pointer;transition:transform .25s var(--ease),box-shadow .25s var(--ease)}
+.btn-w:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(255,255,255,.18)}
+.btn-w:active{transform:scale(.96)}
+.prof{display:flex;align-items:center;justify-content:space-between;background:rgba(9,9,11,.8);border:1px solid var(--bd);padding:8px 10px;border-radius:14px;transition:border-color .25s}
+.prof:hover{border-color:#3f3f46}
+.av{width:30px;height:30px;border-radius:50%;background:#fff;color:#09090b;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:13px}
+
+/* Main */
+.main{flex:1;margin-left:240px;padding-bottom:195px;min-width:0;position:relative;z-index:2}
+.top{position:sticky;top:0;z-index:30;background:rgba(9,9,11,.78);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-bottom:1px solid var(--bd);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.m-btn{display:none;background:var(--card);border:1px solid var(--bd);color:#fff;padding:7px 11px;border-radius:10px;cursor:pointer;transition:transform .2s}
+.m-btn:active{transform:scale(.92)}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex:1;justify-content:flex-end}
+.search{background:rgba(24,24,27,.8);border:1px solid var(--bd);color:#fff;padding:8px 14px;border-radius:999px;font-size:13px;width:220px;outline:none;transition:all .3s var(--ease)}
+.search:focus{border-color:#71717a;width:250px;box-shadow:0 0 0 3px rgba(255,255,255,.06)}
+.flt{background:rgba(24,24,27,.8);border:1px solid var(--bd);color:var(--mut);padding:6px 12px;border-radius:999px;font-size:12px;cursor:pointer;transition:all .25s var(--ease)}
+.flt:hover{border-color:#52525b;color:#fff;transform:translateY(-1px)}
+.flt.act{background:#fff;color:#09090b;border-color:#fff;font-weight:600;box-shadow:0 4px 12px rgba(255,255,255,.15)}
+
+/* Masonry & Cards */
+.grid{padding:16px;columns:4 230px;column-gap:16px}
+.card{break-inside:avoid;margin-bottom:16px;border-radius:16px;overflow:hidden;border:1px solid var(--bd);background:var(--card);position:relative;cursor:pointer;opacity:0;animation:cardIn .55s var(--ease) forwards;transition:transform .38s var(--ease),box-shadow .38s var(--ease),border-color .3s}
+.card:hover{transform:translateY(-4px);border-color:#52525b;box-shadow:0 16px 36px rgba(0,0,0,.65)}
+@keyframes cardIn{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+.card img{width:100%;display:block;transition:transform .55s var(--ease)}
+.card:hover img{transform:scale(1.04)}
+.ov{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.9) 0%,rgba(0,0,0,.2) 45%,transparent 75%);opacity:0;transition:opacity .3s var(--ease);display:flex;flex-direction:column;justify-content:flex-end;padding:14px}
+.card:hover .ov,.card:active .ov{opacity:1}
+.ov-p{font-size:12px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:10px;transform:translateY(8px);transition:transform .35s var(--ease)}
+.card:hover .ov-p{transform:translateY(0)}
+.ov-b{display:flex;justify-content:space-between;align-items:center;gap:6px;transform:translateY(8px);transition:transform .35s var(--ease) .04s}
+.card:hover .ov-b{transform:translateY(0)}
+.bdg{background:rgba(255,255,255,.16);backdrop-filter:blur(6px);padding:3px 9px;border-radius:999px;font-size:11px}
+.act-i{background:rgba(24,24,27,.88);border:1px solid var(--bd);color:#fff;padding:5px 10px;border-radius:999px;font-size:11px;cursor:pointer;transition:all .2s var(--ease)}
+.act-i:hover{background:#27272a;transform:scale(1.06)}
+.act-i:active{transform:scale(.92)}
+.act-i.fav{color:#f43f5e;border-color:#f43f5e;background:rgba(244,63,94,.12)}
+.act-i.del{color:#fca5a5;border-color:rgba(248,113,113,.45)}
+#promptEnhBtn{white-space:nowrap}
+#promptEnhBtn:disabled{opacity:.5;cursor:wait}
+
+/* Skeleton */
+.skel{break-inside:avoid;margin-bottom:16px;border-radius:16px;border:1px solid #3f3f46;background:linear-gradient(110deg,#18181b 25%,#2e2e34 50%,#18181b 75%);background-size:200% 100%;animation:shim 1.4s infinite linear,cardIn .4s var(--ease);display:flex;align-items:center;justify-content:center;color:#d4d4d8;font-size:13px;min-height:240px;box-shadow:0 0 30px rgba(255,255,255,.04)}
+@keyframes shim{to{background-position:-200% 0}}
+
+/* Floating Dock */
+.dock-w{position:fixed;bottom:24px;left:240px;right:0;padding:0 16px;display:flex;justify-content:center;z-index:40;pointer-events:none;animation:dockUp .6s var(--ease)}
+@keyframes dockUp{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+.dock{pointer-events:auto;width:100%;max-width:820px;background:rgba(24,24,27,.86);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:12px 14px;box-shadow:0 24px 60px rgba(0,0,0,.85);transition:border-color .3s,box-shadow .3s}
+.dock:focus-within{border-color:rgba(255,255,255,.28);box-shadow:0 24px 60px rgba(0,0,0,.9),0 0 30px rgba(255,255,255,.05)}
+.dock textarea{width:100%;background:none;border:none;outline:none;color:#fff;font-size:14px;resize:none;min-height:40px;max-height:110px;line-height:1.45}
+.d-row{display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08);gap:8px;flex-wrap:wrap}
+.d-left{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.chip{background:rgba(9,9,11,.85);border:1px solid var(--bd);color:#fff;padding:6px 11px;border-radius:999px;font-size:12px;cursor:pointer;outline:none;transition:all .22s var(--ease)}
+.chip:hover{border-color:#52525b;background:#1f1f23;transform:translateY(-1px)}
+.chip:active{transform:scale(.95)}
+.chip.on{background:#27272a;border-color:#71717a}
+.gen-b{background:#fff;color:#09090b;border:none;border-radius:999px;padding:8px 18px;font-weight:600;font-size:13px;cursor:pointer;transition:all .25s var(--ease)}
+.gen-b:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 8px 22px rgba(255,255,255,.25)}
+.gen-b:active:not(:disabled){transform:scale(.95)}
+.gen-b:disabled{opacity:.5}
+
+/* Toast & Modals */
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-16px);background:rgba(39,18,21,.95);backdrop-filter:blur(12px);border:1px solid #7f1d1d;color:#fca5a5;padding:10px 18px;border-radius:999px;font-size:13px;z-index:99;opacity:0;pointer-events:none;transition:all .32s var(--ease)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.m-bg{position:fixed;inset:0;background:rgba(0,0,0,.8);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;padding:16px;z-index:80;opacity:0;pointer-events:none;transition:opacity .3s var(--ease)}
+.m-bg.open{opacity:1;pointer-events:auto}
+.modal{background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:24px;width:100%;max-width:380px;transform:scale(.93) translateY(12px);transition:transform .34s var(--ease);box-shadow:0 24px 60px rgba(0,0,0,.85)}
+.m-bg.open .modal{transform:scale(1) translateY(0)}
+.tabs{display:flex;background:#09090b;border-radius:999px;padding:4px;margin-bottom:16px;border:1px solid var(--bd)}
+.tabs button{flex:1;background:none;border:none;color:var(--mut);padding:8px;border-radius:999px;font-size:13px;font-weight:600;cursor:pointer;transition:all .25s var(--ease)}
+.tabs button.act{background:#fff;color:#09090b}
+.inp{width:100%;background:#09090b;border:1px solid var(--bd);color:#fff;padding:11px 14px;border-radius:12px;font-size:14px;margin-bottom:10px;outline:none;transition:border-color .25s,box-shadow .25s}
+.inp:focus{border-color:#71717a;box-shadow:0 0 0 3px rgba(255,255,255,.06)}
+.a-err{color:#f87171;font-size:12px;margin-bottom:10px}
+
+/* Lightbox */
+.lb{background:var(--card);border:1px solid var(--bd);border-radius:20px;max-width:920px;width:100%;display:flex;overflow:hidden;max-height:88vh;transform:scale(.94);transition:transform .34s var(--ease);box-shadow:0 28px 70px rgba(0,0,0,.9)}
+.m-bg.open .lb{transform:scale(1)}
+.lb-l{flex:7;background:#000;display:flex;align-items:center;justify-content:center}
+.lb-l img{max-width:100%;max-height:88vh;object-fit:contain}
+.lb-r{flex:3;padding:20px;display:flex;flex-direction:column;justify-content:space-between;border-left:1px solid var(--bd);min-width:250px}
+
+.bk{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);z-index:45;opacity:0;pointer-events:none;transition:opacity .3s var(--ease)}
+.bk.open{opacity:1;pointer-events:auto}
+.empty-msg{column-span:all;text-align:center;padding:16vh 20px;color:var(--mut);animation:cardIn .5s var(--ease)}
+
+@media(max-width:820px){
+  .sb{transform:translateX(-100%)}.sb.open{transform:none}
+  .main{margin-left:0}.dock-w{left:0;bottom:12px}.m-btn{display:block}.search{width:140px}.search:focus{width:165px}
+  .lb{flex-direction:column;overflow-y:auto}.lb-r{border-left:none;border-top:1px solid var(--bd)}
+}
+</style>
+</head>
+<body>
+
+<canvas id="snow"></canvas>
+
+<div class="bk" id="bk" onclick="toggleSb(0)"></div>
+<aside class="sb" id="sb">
+  <div>
+    <div class="logo"><img src="logo/logo.png" alt="CPAI" class="logo-img"><span>CodexisPhotoAI</span><span class="cpai-tag">CPAI</span></div>
+    <div class="nav">
+      <button id="t-explore" class="act" onclick="setTab('explore')">Обзор</button>
+      <button id="t-lib" onclick="setTab('lib')">Моя библиотека</button>
+      <button id="t-fav" onclick="setTab('fav')">Избранное</button>
+    </div>
+  </div>
+  <div class="sb-bot">
+    <div class="status"><span class="dot-g"></span>CPAI • Генератор ИИ изображений</div>
+    <div id="authBox"></div>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="top">
+    <div style="display:flex;align-items:center;gap:10px">
+      <button class="m-btn" onclick="toggleSb(1)">☰</button>
+      <strong id="secTitle" style="font-size:17px">Обзор</strong>
+    </div>
+    <div class="tools">
+      <input class="search" id="q" placeholder="Поиск промптов..." oninput="draw()">
+      <button class="flt act" onclick="setFlt('ALL',this)">Все</button>
+      <button class="flt" onclick="setFlt('16:9',this)">16:9</button>
+      <button class="flt" onclick="setFlt('1:1',this)">1:1</button>
+      <button class="flt" onclick="setFlt('9:16',this)">9:16</button>
+    </div>
+  </div>
+  <div class="grid" id="grid"></div>
+</main>
+
+<div class="dock-w">
+  <div class="dock">
+    <textarea id="pr" rows="2" placeholder="Опишите сцену, стиль, освещение и детали..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();gen()}"></textarea>
+    <div class="d-row">
+      <div class="d-left">
+        <button class="chip" id="promptEnhBtn" onclick="enhancePrompt()">✨ Улучшить промпт</button>
+        <select id="rat" class="chip">
+          <option value="1:1">1:1</option>
+          <option value="16:9">16:9</option>
+          <option value="9:16">9:16</option>
+        </select>
+        <select id="mod" class="chip">
+          <option value="FLUX.3-klein">FLUX.3-klein (HD)</option>
+          <option value="FLUX.2-klein">FLUX.2-klein-4B</option>
+        </select>
+        <button class="chip on" id="enhBtn" onclick="toggleEnh()">✨ HD-улучшение: ВКЛ</button>
+        <button class="chip" id="snowBtn" onclick="toggleSnow()">❄️ Снег: ВКЛ</button>
+        <button class="chip" onclick="rndPrompt()">🎲 Идея</button>
+      </div>
+      <button class="gen-b" id="gBtn" onclick="gen()">Сгенерировать ↑</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="m-bg" id="aMod" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="modal">
+    <div class="tabs">
+      <button id="tabL" class="act" onclick="swMode('login')">Вход</button>
+      <button id="tabR" class="act" onclick="swMode('reg')">Регистрация</button>
+    </div>
+    <div id="aErr" class="a-err"></div>
+    <input class="inp" id="inNick" placeholder="Никнейм">
+    <input class="inp" id="inPass" type="password" placeholder="Пароль">
+    <input class="inp" id="inPass2" type="password" placeholder="Повтор пароля" style="display:none">
+    <button class="btn-w" id="aSub" onclick="submitAuth()">Войти</button>
+  </div>
+</div>
+
+<div class="m-bg" id="lbMod" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="lb">
+    <div class="lb-l"><img id="lbImg" src=""></div>
+    <div class="lb-r">
+      <div>
+        <div style="font-size:12px;color:var(--mut);margin-bottom:6px" id="lbMeta"></div>
+        <p id="lbPr" style="font-size:14px;line-height:1.5;margin:0 0 12px"></p>
+        <button class="chip" onclick="copyPr()">Копировать промпт</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px">
+        <button class="btn-w" id="lbRem">♻️ Перегенерировать</button>
+        <button class="chip on" id="lbPublish" onclick="togglePublish(curItem)">🌐 Опубликовать в обзоре</button>
+        <button class="chip del" id="lbDelete" onclick="deleteImage(curItem)">🗑️ Удалить изображение</button>
+        <a id="lbDl" download="cpai-image.png" class="chip" style="text-align:center;text-decoration:none;padding:9px">Скачать PNG</a>
+        <button class="chip" onclick="g('lbMod').classList.remove('open')">Закрыть</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const g=id=>document.getElementById(id);
+const API_BASE = 'https://germany-1.lymu.cloud:6496';
+async function apiFetch(path, options={}){
+  try { return await fetch(API_BASE + path, options); }
+  catch (err) { throw new Error('Не удалось подключиться к CPAI-серверу.'); }
+}
+let user=null, items=[], tab='explore', flt='ALL', mode='login', loading=false, curItem=null, enhance=true, snowOn=true;
+const IDEAS=[
+  'Cyberpunk samurai standing in neon rain, cinematic lighting, photorealistic, 8k',
+  'Floating bioluminescent jellyfish city above clouds at sunset, Studio Ghibli meets Unreal Engine 5',
+  'Sleek hypercar driving through misty mountain pass at dawn, dramatic shadows, 35mm film',
+  'Ancient library inside a giant hollow tree, warm golden sunbeams, intricate details'
+];
+
+/* Плавные снежинки на Canvas */
+(function initSnow(){
+  const c=g('snow'), ctx=c.getContext('2d');
+  let W, H, flakes=[];
+  function resize(){
+    W=c.width=window.innerWidth;
+    H=c.height=window.innerHeight;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+  const count=Math.min(75, Math.floor(W/18));
+  for(let i=0;i<count;i++){
+    flakes.push({
+      x:Math.random()*W,
+      y:Math.random()*H,
+      r:Math.random()*2.3+0.8,
+      vy:Math.random()*0.65+0.25,
+      vx:(Math.random()-0.5)*0.3,
+      phase:Math.random()*Math.PI*2,
+      op:Math.random()*0.45+0.15
+    });
+  }
+  function loop(){
+    ctx.clearRect(0,0,W,H);
+    if(snowOn){
+      for(let f of flakes){
+        f.phase+=0.015;
+        f.y+=f.vy;
+        f.x+=f.vx+Math.sin(f.phase)*0.28;
+        if(f.y>H+6){f.y=-6;f.x=Math.random()*W}
+        if(f.x>W+6)f.x=-6;
+        if(f.x<-6)f.x=W+6;
+        ctx.beginPath();
+        ctx.arc(f.x,f.y,f.r,0,Math.PI*2);
+        ctx.fillStyle=`rgba(255,255,255,${f.op})`;
+        ctx.fill();
+      }
+    }
+    requestAnimationFrame(loop);
+  }
+  loop();
+})();
+
+function toggleSnow(){
+  snowOn=!snowOn;
+  g('snowBtn').textContent=snowOn?'❄️ Снег: ВКЛ':'❄️ Снег: ВЫКЛ';
+  g('snowBtn').classList.toggle('on',snowOn);
+}
+
+let toastTimer;
+function toast(m){
+  const t=g('toast');
+  t.textContent=m;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),4200);
+}
+function toggleSb(s){g('sb').classList.toggle('open',!!s);g('bk').classList.toggle('open',!!s)}
+function rndPrompt(){g('pr').value=IDEAS[Math.floor(Math.random()*IDEAS.length)]}
+function toggleEnh(){enhance=!enhance;g('enhBtn').textContent=enhance?'✨ HD-улучшение: ВКЛ':'✨ HD-улучшение: ВЫКЛ';g('enhBtn').classList.toggle('on',enhance)}
+
+function openAuth(m='login'){swMode(m);g('aErr').textContent='';g('aMod').classList.add('open')}
+function swMode(m){
+  mode=m;
+  g('tabL').classList.toggle('act',m==='login');
+  g('tabR').classList.toggle('act',m==='reg');
+  g('inPass2').style.display=m==='reg'?'block':'none';
+  g('aSub').textContent=m==='login'?'Войти':'Создать аккаунт';
+}
+
+async function submitAuth(){
+  const nick=g('inNick').value.trim(), password=g('inPass').value, password2=g('inPass2').value;
+  g('aErr').textContent='';
+  const url=mode==='login'?'/api/login':'/api/register';
+  const r=await apiFetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nick,password,password2})});
+  const d=await r.json();
+  if(!r.ok){g('aErr').textContent=d.error||'Ошибка';return}
+  localStorage.setItem('tok',d.token);
+  user=d.user;
+  g('aMod').classList.remove('open');
+  drawAuth();loadFeed();
+}
+
+function logout(){localStorage.removeItem('tok');user=null;setTab('explore');drawAuth();loadFeed()}
+function drawAuth(){
+  g('authBox').innerHTML=user
+    ?`<div class="prof"><div style="display:flex;align-items:center;gap:8px"><div class="av">${user.nick.slice(0,1).toUpperCase()}</div><span style="font-size:13px;font-weight:600">@${user.nick}</span></div><button class="chip" onclick="logout()">Выйти</button></div>`
+    :`<button class="btn-w" onclick="openAuth('login')">Войти</button>`;
+}
+
+function setTab(t){
+  if((t==='lib'||t==='fav')&&!user)return openAuth('login');
+  tab=t;toggleSb(0);
+  ['explore','lib','fav'].forEach(k=>g('t-'+k).classList.toggle('act',k===t));
+  g('secTitle').textContent={explore:'Обзор',lib:'Моя библиотека',fav:'Избранное'}[t];
+  draw();
+}
+function setFlt(f,el){flt=f;document.querySelectorAll('.flt').forEach(b=>b.classList.remove('act'));el.classList.add('act');draw()}
+
+function remix(item){
+  g('pr').value=item.prompt;
+  g('rat').value=item.aspect_ratio;
+  g('mod').value=item.model;
+  g('lbMod').classList.remove('open');
+  g('pr').focus();
+}
+
+async function toggleFav(e,id){
+  e.stopPropagation();
+  if(!user)return openAuth('login');
+  const r=await apiFetch('/api/favorite',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+localStorage.getItem('tok')},body:JSON.stringify({id})});
+  if(r.ok){const d=await r.json();const it=items.find(x=>x.id===id);if(it)it.is_fav=d.fav;draw()}
+}
+
+function openLb(item){
+  curItem=item;
+  g('lbImg').src=item.image_url;
+  g('lbPr').textContent=item.prompt;
+  g('lbMeta').textContent=`@${item.nick} · ${item.model} · ${item.aspect_ratio} · ${item.created_at}`;
+  g('lbDl').href=item.image_url;
+  g('lbRem').onclick=()=>regenerate(item);
+  const publishBtn=g('lbPublish');
+  publishBtn.style.display=(user&&item.user_id===user.id)?'block':'none';
+  publishBtn.textContent=item.is_public?'🔒 Снять с публикации':'🌐 Опубликовать в обзоре';
+  publishBtn.classList.toggle('on',!item.is_public);
+  g('lbDelete').style.display=(user&&item.user_id===user.id)?'block':'none';
+  g('lbMod').classList.add('open');
+}
+function copyPr(){if(curItem){navigator.clipboard.writeText(curItem.prompt);toast('Промпт скопирован')}}
+
+async function togglePublish(item){
+  if(!user||!item||item.user_id!==user.id)return toast('Публиковать можно только свои изображения');
+  const publish=!item.is_public;
+  try{
+    const r=await apiFetch('/api/publish',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+localStorage.getItem('tok')},body:JSON.stringify({id:item.id,publish})});
+    const d=await r.json();if(!r.ok)throw new Error(d.error||'Не удалось изменить публикацию');
+    item.is_public=d.published;
+    g('lbPublish').textContent=item.is_public?'🔒 Снять с публикации':'🌐 Опубликовать в обзоре';
+    g('lbPublish').classList.toggle('on',!item.is_public);
+    draw();
+    toast(item.is_public?'Изображение опубликовано в обзоре':'Изображение снова приватное');
+  }catch(e){toast(e.message)}
+}
+
+async function deleteImage(item){
+  if(!user||!item||item.user_id!==user.id)return toast('Можно удалять только свои изображения');
+  if(!confirm('Удалить это изображение навсегда?'))return;
+  try{
+    const r=await apiFetch('/api/delete',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+localStorage.getItem('tok')},body:JSON.stringify({id:item.id})});
+    const d=await r.json();if(!r.ok)throw new Error(d.error||'Не удалось удалить');
+    items=items.filter(x=>x.id!==item.id);if(curItem&&curItem.id===item.id){curItem=null;g('lbMod').classList.remove('open')};draw();toast('Изображение удалено');
+  }catch(e){toast(e.message)}
+}
+
+async function enhancePrompt(){
+  if(!user)return openAuth('login');
+  const prompt=g('pr').value.trim();if(!prompt)return toast('Сначала напишите промпт');
+  const btn=g('promptEnhBtn');btn.disabled=true;btn.textContent='⏳ Улучшаю...';
+  try{
+    const r=await apiFetch('/api/enhance',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+localStorage.getItem('tok')},body:JSON.stringify({prompt})});
+    const d=await r.json();if(!r.ok)throw new Error(d.error||'Не удалось улучшить промпт');
+    g('pr').value=d.prompt;g('pr').focus();toast('Промпт улучшен! Проверьте его перед генерацией.');
+  }catch(e){toast(e.message)}finally{btn.disabled=false;btn.textContent='✨ Улучшить промпт'}
+}
+
+function regenerate(item){
+  if(!item)return;
+  g('pr').value=item.prompt;g('rat').value=item.aspect_ratio;g('mod').value=item.model;
+  g('lbMod').classList.remove('open');gen(item.prompt);
+}
+
+function draw(){
+  const q=g('q').value.toLowerCase();
+  let list=items;
+  if(tab==='explore')list=items.filter(x=>x.is_public);
+  if(tab==='lib')list=items.filter(x=>user&&x.user_id===user.id);
+  if(tab==='fav')list=items.filter(x=>x.is_fav);
+  if(flt!=='ALL')list=list.filter(x=>x.aspect_ratio===flt);
+  if(q)list=list.filter(x=>x.prompt.toLowerCase().includes(q));
+
+  const skel=loading?`<div class="skel">CPAI создаёт изображение...</div>`:'';
+  if(!list.length && !loading){
+    const emptyText=tab==='explore'?'Пока нет опубликованных изображений. Вы можете опубликовать свою работу из окна просмотра.':tab==='lib'?'В вашей библиотеке пока нет изображений. Создайте первое внизу.':'В избранном пока пусто.';
+    g('grid').innerHTML=`<div class="empty-msg">${emptyText}</div>`;
+    return;
+  }
+  g('grid').innerHTML=skel+list.map((it,idx)=>`
+    <div class="card" style="animation-delay:${Math.min(idx*0.04,0.4)}s" onclick='openLb(window._curList[${idx}])'>
+      <img src="${it.image_url}" loading="lazy">
+      <div class="ov">
+        <div class="ov-p">${it.prompt}</div>
+        <div class="ov-b">
+          <span class="bdg">${it.aspect_ratio}</span>
+          <div style="display:flex;gap:6px">
+            <button class="act-i ${it.is_fav?'fav':''}" onclick="toggleFav(event,'${it.id}')">♥</button>
+            <button class="act-i" onclick="event.stopPropagation();regenerate(window._curList[${idx}])">↻ Ещё</button>
+            ${user&&it.user_id===user.id?`<button class="act-i del" onclick="event.stopPropagation();deleteImage(window._curList[${idx}])">🗑</button>`:''}
+          </div>
+        </div>
+      </div>
+    </div>`).join('');
+  window._curList=list;
+}
+
+async function gen(promptOverride=null){
+  if(!user)return openAuth('login');
+  const prompt=(promptOverride||g('pr').value).trim();
+  if(!prompt)return toast('Опишите сцену для генерации');
+  loading=true;g('gBtn').disabled=true;draw();
+  try{
+    const r=await apiFetch('/api/generate',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+localStorage.getItem('tok')},
+      body:JSON.stringify({prompt,aspect_ratio:g('rat').value,model:g('mod').value,enhance})
+    });
+    const d=await r.json();
+    if(!r.ok)throw new Error(d.error||'Ошибка генерации');
+    if(d.item)items.unshift(d.item);
+    if(!promptOverride)g('pr').value='';
+    toast('Готово! Изображение сохранено в вашей библиотеке (приватно).');
+  }catch(e){toast(e.message)}
+  finally{loading=false;g('gBtn').disabled=false;draw()}
+}
+
+async function loadFeed(){
+  const tok=localStorage.getItem('tok')||'';
+  const r=await apiFetch('/api/feed',{headers:{'Authorization':'Bearer '+tok}});
+  const d=await r.json();items=d.items||[];draw();
+}
+
+(async()=>{
+  const tok=localStorage.getItem('tok');
+  if(tok){
+    const r=await apiFetch('/api/me',{headers:{'Authorization':'Bearer '+tok}});
+    const d=await r.json();user=d.user;
+  }
+  drawAuth();loadFeed();
+})();
+</script>
+</body>
+</html>
